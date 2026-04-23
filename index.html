@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="過去見積もり検索">
+<title>過去見積もり検索</title>
+<style>
+  :root {
+    --bg: #000000;
+    --bg-soft: #000000;
+    --panel: rgba(0, 0, 0, 0.94);
+    --panel-strong: rgba(8, 8, 8, 0.98);
+    --panel-muted: rgba(39, 36, 32, 0.7);
+    --line: rgba(146, 114, 76, 0.18);
+    --line-strong: rgba(146, 114, 76, 0.32);
+    --bronze: #8f6d46;
+    --bronze-soft: #6f5537;
+    --text: #f1ece5;
+    --muted: #baaea0;
+    --soft: #91867b;
+    --faint: #655c54;
+    --success: #9d8a61;
+    --danger: #8f5c4f;
+    --shadow: 0 22px 50px rgba(0, 0, 0, 0.34);
+    --radius-lg: 26px;
+    --radius-md: 18px;
+    --radius-sm: 14px;
+    --content-width: 1040px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    background: #000000;
+    color: var(--text);
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+    letter-spacing: 0.01em;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(120deg, rgba(143, 109, 70, 0.018), transparent 18%, transparent 82%, rgba(143, 109, 70, 0.014));
+    opacity: 0.18;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  button {
+    border: none;
+    background: none;
+  }
+
+  input::placeholder {
+    color: #776b61;
+  }
+
+  #toast {
+    display: none;
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    z-index: 999;
+    transform: translateX(-50%);
+    padding: 11px 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: rgba(15, 14, 13, 0.96);
+    color: var(--text);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(10px);
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  #header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 16px 18px 14px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(0, 0, 0, 0.98);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+  }
+
+  #header-inner,
+  #content {
+    max-width: var(--content-width);
+    margin: 0 auto;
+  }
+
+  #brand-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 16px;
+    max-height: 200px;
+    overflow: hidden;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .brand-lockup {
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .brand-mark {
+    display: block;
+    width: 250px;
+    max-width: 100%;
+    height: auto;
+    mix-blend-mode: screen;
+  }
+
+  #btn-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  #csv-btn,
+  #clear-btn,
+  .hint-btn {
+    appearance: none;
+    cursor: pointer;
+    border-radius: 999px;
+    transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+  }
+
+  #csv-btn,
+  #clear-btn {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  #csv-btn {
+    color: #dfd6cc;
+    border: 1px solid rgba(146, 114, 76, 0.24);
+    background: rgba(16, 16, 16, 0.92);
+    box-shadow: none;
+  }
+
+  #clear-btn {
+    display: none;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    background: rgba(21, 20, 18, 0.9);
+  }
+
+  #csv-btn:hover,
+  #clear-btn:hover,
+  .hint-btn:hover,
+  .result-card:hover {
+    transform: translateY(-1px);
+  }
+
+  .search-panel {
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background:
+      linear-gradient(180deg, rgba(24, 21, 18, 0.32), rgba(0, 0, 0, 0.92)),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(255, 255, 255, 0));
+    box-shadow: var(--shadow);
+  }
+
+  #search-wrap {
+    position: relative;
+  }
+
+  #search-icon {
+    position: absolute;
+    top: 50%;
+    left: 15px;
+    transform: translateY(-50%);
+    color: var(--bronze-soft);
+    font-size: 14px;
+  }
+
+  #search-input {
+    width: 100%;
+    min-height: 56px;
+    padding: 0 44px 0 41px;
+    border: 1px solid rgba(146, 114, 76, 0.28);
+    border-radius: 18px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012)),
+      linear-gradient(180deg, rgba(15, 15, 15, 0.78), rgba(23, 21, 19, 0.86));
+    color: var(--text);
+    outline: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  #search-input:focus {
+    border-color: rgba(146, 114, 76, 0.48);
+    box-shadow: 0 0 0 1px rgba(146, 114, 76, 0.18), 0 14px 28px rgba(0, 0, 0, 0.2);
+  }
+
+  #clear-query {
+    display: none;
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    color: var(--faint);
+    cursor: pointer;
+    font-size: 18px;
+  }
+
+  #clear-query:hover {
+    color: var(--muted);
+  }
+
+  #meta-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    color: var(--soft);
+    font-size: 11px;
+  }
+
+  #hit-count {
+    color: #d0b08a;
+  }
+
+  #content {
+    padding: 24px 18px 84px;
+  }
+
+  .state-block,
+  #results {
+    margin-top: 20px;
+  }
+
+  #empty-state,
+  #no-result {
+    padding-top: 6px;
+  }
+
+  .empty-shell,
+  .no-shell,
+  .detail-shell {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, rgba(17, 17, 17, 0.96), rgba(12, 12, 12, 0.98));
+    box-shadow: var(--shadow);
+  }
+
+  .empty-shell,
+  .no-shell {
+    padding: 30px 24px;
+  }
+
+  .empty-title,
+  .no-title,
+  .detail-title {
+    color: #f4eee7;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  .empty-text,
+  .no-text,
+  .detail-sub {
+    margin-top: 10px;
+    color: var(--muted);
+    line-height: 1.9;
+    font-size: 13px;
+  }
+
+  #hint-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .hint-btn {
+    min-height: 34px;
+    padding: 0 13px;
+    border: 1px solid rgba(146, 114, 76, 0.16);
+    background: rgba(26, 23, 21, 0.92);
+    color: #cab9a8;
+    font-size: 11px;
+  }
+
+  #demo-notice {
+    margin-top: 22px;
+    padding: 14px 15px;
+    border: 1px solid rgba(146, 114, 76, 0.16);
+    border-radius: var(--radius-md);
+    background: linear-gradient(180deg, rgba(47, 34, 24, 0.26), rgba(26, 22, 18, 0.36));
+    color: #cdb39b;
+    line-height: 1.85;
+    font-size: 12px;
+  }
+
+  .results-stack {
+    display: grid;
+    gap: 14px;
+  }
+
+  .result-card {
+    width: 100%;
+    padding: 18px;
+    text-align: left;
+    border: 1px solid rgba(146, 114, 76, 0.14);
+    border-radius: 24px;
+    background: linear-gradient(180deg, rgba(6, 6, 6, 0.98), rgba(0, 0, 0, 0.98));
+    box-shadow: var(--shadow);
+    color: inherit;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+  }
+
+  .result-entry {
+    display: grid;
+    gap: 0;
+  }
+
+  .result-card.is-active {
+    border-color: rgba(146, 114, 76, 0.36);
+    background: linear-gradient(180deg, rgba(22, 18, 15, 0.98), rgba(0, 0, 0, 0.98));
+  }
+
+  .result-card-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .result-title {
+    color: #f5efe8;
+    font-size: 17px;
+    line-height: 1.55;
+    font-weight: 600;
+  }
+
+  .result-date {
+    color: var(--bronze);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .result-room {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    margin-top: 10px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(146, 114, 76, 0.18);
+    background: rgba(81, 60, 40, 0.16);
+    color: #d7b28b;
+    font-size: 11px;
+  }
+
+  .result-summary {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.85;
+  }
+
+  .result-estimate {
+    color: #f2ebe3;
+    font-size: 14px;
+    line-height: 1.6;
+    font-weight: 600;
+  }
+
+  .result-work-summary {
+    margin-top: 4px;
+  }
+
+  .result-meta,
+  .detail-tags,
+  .detail-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .result-meta {
+    margin-top: 15px;
+  }
+
+  .meta-chip,
+  .detail-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(146, 114, 76, 0.14);
+    background: rgba(33, 30, 27, 0.86);
+    color: #ccb49b;
+    font-size: 11px;
+  }
+
+  .meta-chip.is-strong,
+  .detail-chip.is-strong {
+    color: #f1ddc0;
+    border-color: rgba(146, 114, 76, 0.28);
+    background: rgba(67, 49, 33, 0.34);
+  }
+
+  .meta-chip.is-muted {
+    color: #a79a8d;
+  }
+
+  .detail-shell {
+    margin-top: 12px;
+    padding: 10px 18px 8px;
+    border: 1px solid rgba(179, 139, 88, 0.24);
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(18, 16, 14, 0.96), rgba(0, 0, 0, 0.98));
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.28);
+  }
+
+  .detail-list {
+    display: grid;
+    gap: 0;
+  }
+
+  .work-group {
+    border-top: 1px solid rgba(179, 139, 88, 0.14);
+    background: transparent;
+  }
+
+  .work-group-toggle {
+    width: 100%;
+    padding: 14px 0;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+    background: transparent;
+  }
+
+  .work-group-toggle.is-open {
+    background: transparent;
+  }
+
+  .work-group-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .work-group-title {
+    color: #f3ece5;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+
+  .work-group-arrow {
+    display: none;
+  }
+
+  .work-group-summary {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    margin-top: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .work-group-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .work-detail {
+    padding: 0 0 14px;
+  }
+
+  .detail-page {
+    position: fixed;
+    inset: 0;
+    z-index: 240;
+    display: none;
+    padding: 18px;
+    background: rgba(8, 8, 8, 0.9);
+    backdrop-filter: blur(8px);
+  }
+
+  .detail-page.is-open {
+    display: block;
+  }
+
+  .detail-page-shell {
+    max-width: 920px;
+    height: calc(100vh - 36px);
+    margin: 0 auto;
+    padding: 22px 22px 26px;
+    overflow: auto;
+    border: 1px solid rgba(179, 139, 88, 0.34);
+    border-radius: 28px;
+    background:
+      linear-gradient(180deg, rgba(18, 14, 11, 0.99), rgba(0, 0, 0, 0.99)),
+      linear-gradient(90deg, rgba(179, 139, 88, 0.08), transparent 48%);
+    box-shadow: 0 34px 80px rgba(0, 0, 0, 0.5);
+  }
+
+  .detail-page-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+
+  .detail-page-back {
+    min-height: 34px;
+    padding: 0 14px;
+    border: 1px solid rgba(179, 139, 88, 0.24);
+    border-radius: 999px;
+    background: rgba(17, 17, 17, 0.9);
+    color: #efe5d6;
+    cursor: pointer;
+  }
+
+  .detail-page-title {
+    color: #f7efe7;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .detail-page-sub {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.9;
+  }
+
+  .detail-page-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 18px;
+    margin-top: 18px;
+    padding: 16px 0 18px;
+    border-top: 1px solid rgba(179, 139, 88, 0.18);
+    border-bottom: 1px solid rgba(179, 139, 88, 0.18);
+  }
+
+  .detail-page-meta-row {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 10px;
+    align-items: start;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+
+  .detail-page-meta-label {
+    color: var(--soft);
+    letter-spacing: 0.08em;
+  }
+
+  .detail-page-meta-value {
+    color: #f0e8df;
+  }
+
+  .detail-summary-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .detail-summary-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 12px;
+    border: 1px solid rgba(179, 139, 88, 0.22);
+    border-radius: 999px;
+    background: rgba(22, 20, 18, 0.88);
+    color: #ead8bc;
+    font-size: 11px;
+  }
+
+  .detail-page-section-title {
+    margin-top: 22px;
+    color: #ebc791;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+  }
+
+  .order-table-wrap {
+    margin-top: 12px;
+    border: 1px solid rgba(179, 139, 88, 0.18);
+    border-radius: 18px;
+    overflow: hidden;
+    background: rgba(14, 14, 14, 0.86);
+  }
+
+  .order-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .order-table th,
+  .order-table td {
+    padding: 14px 16px;
+    border-top: 1px solid rgba(179, 139, 88, 0.12);
+    font-size: 12px;
+    line-height: 1.7;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .order-table thead th {
+    border-top: none;
+    background: rgba(64, 49, 34, 0.42);
+    color: #ead7ba;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+
+  .order-table tbody tr:first-child td {
+    border-top: none;
+  }
+
+  .order-col-spec {
+    color: #f3ece3;
+    font-weight: 600;
+  }
+
+  .order-col-unit,
+  .order-col-qty {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .order-col-price,
+  .order-col-total {
+    color: #ebc791;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  body.header-condensed #brand-row {
+    max-height: 0;
+    opacity: 0;
+    margin-bottom: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+  }
+
+  @media (max-width: 640px) {
+    #header,
+    #content {
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+
+    #brand-row {
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    #btn-row {
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    #csv-btn,
+    #clear-btn {
+      flex: 0 0 auto;
+    }
+
+    .search-panel,
+    .empty-shell,
+    .no-shell,
+    .detail-shell,
+    .result-card {
+      border-radius: 22px;
+    }
+
+    .result-card-head,
+    .detail-page-head,
+    .detail-item-main,
+    .detail-item-meta {
+      flex-direction: column;
+    }
+
+    .work-group-head {
+      align-items: flex-start;
+    }
+
+    .work-group-summary {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .detail-item-price,
+    .result-date {
+      text-align: left;
+      white-space: normal;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<header id="header">
+  <div id="header-inner">
+    <div id="brand-row">
+      <div class="brand-lockup">
+        <img
+          class="brand-mark"
+          src="./名称未設定のデザイン.png"
+          alt="StatuS"
+        >
+      </div>
+      <div id="btn-row">
+        <button id="csv-btn" onclick="document.getElementById('csv-input').click()">CSV読込</button>
+        <button id="clear-btn" onclick="handleClear()">データ削除</button>
+        <input id="csv-input" type="file" accept=".csv" hidden onchange="handleCSV(event)">
+      </div>
+    </div>
+
+    <div class="search-panel">
+      <div id="search-wrap">
+        <span id="search-icon">⌕</span>
+        <input id="search-input" type="text" placeholder="物件名 / 部屋番号 / 工事項目 / 仕様 をまとめて検索" oninput="handleSearch()">
+        <button id="clear-query" type="button" aria-label="検索文字を消す" onclick="clearMainQuery()">×</button>
+      </div>
+      <div id="meta-row">
+        <span id="save-count">保存 0件</span>
+        <span id="hit-count"></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="content">
+  <section id="empty-state" class="state-block">
+    <div class="empty-shell">
+      <div class="empty-title">過去見積もり検索</div>
+      <div class="empty-text">
+        物件名、部屋番号、工事項目、仕様をスペース区切りでまとめて検索できます。<br>
+        一覧では見積単位で候補を絞り、クリックすると工事の全体詳細を確認できます。
+      </div>
+      <div id="hint-btns">
+        <button class="hint-btn" onclick="setQuery('レジデンス 101 クロス')">レジデンス 101 クロス</button>
+        <button class="hint-btn" onclick="setQuery('トイレ交換')">トイレ交換</button>
+        <button class="hint-btn" onclick="setQuery('CF キッチン')">CF キッチン</button>
+        <button class="hint-btn" onclick="setQuery('壁紙 LDK')">壁紙 LDK</button>
+      </div>
+      <div id="demo-notice">
+        デモデータを表示中です。<br>
+        CSV読込から AnyONE のデータを取り込むと、IndexedDB にローカル保存してそのまま検索できます。
+      </div>
+    </div>
+  </section>
+
+  <section id="no-result" class="state-block" style="display:none">
+    <div class="no-shell">
+      <div class="no-title">該当する履歴が見つかりませんでした。</div>
+      <div class="no-text" id="no-result-text"></div>
+    </div>
+  </section>
+
+  <section id="results" class="state-block"></section>
+</main>
+
+<section id="detail-page" class="detail-page"></section>
+
+<script>
+const STRINGS = {
+  appTitle: '過去見積もり検索',
+  saveCount: count => `保存 ${count.toLocaleString()}件`,
+  hitCount: (groups, items) => `${groups.toLocaleString()}案件 / ${items.toLocaleString()}明細`,
+  noResult: query => `「${query}」に一致する履歴はありません。別の表記や部屋番号でも検索してみてください。`,
+  dateUnknown: '日付不明',
+  ageUnknown: '経過不明',
+  itemCount: count => `該当 ${count}件`,
+  detailLead: '一覧で候補を選ぶと、ここに詳細が表示されます。',
+  imported: count => `${count.toLocaleString()}件を保存しました。`,
+  importError: 'CSVの読み込みに失敗しました。',
+  importEmpty: '読み込めるデータが見つかりませんでした。',
+  cleared: '保存データを削除しました。',
+  clearConfirm: '保存データを削除してデモ表示に戻します。よろしいですか？',
+  areaLabel: value => `${value} ${normalizeUnit(value.unit || value.tani || '')}`.trim(),
+  priceLabel: value => value > 0 ? `¥${value.toLocaleString()}` : '金額未登録',
+  roomLabel: roomNo => roomNo ? `${roomNo}号室` : '部屋番号なし',
+  detailMeta: (date, age) => `${date} / ${age}`
+};
+
+const EN_BUILDING_WORD_MAP = {
+  residence: 'レジデンス',
+  heights: 'ハイツ',
+  hills: 'ヒルズ',
+  palace: 'パレス',
+  court: 'コート',
+  park: 'パーク',
+  mansion: 'マンション',
+  house: 'ハウス',
+  garden: 'ガーデン',
+  plaza: 'プラザ',
+  tower: 'タワー',
+  villa: 'ヴィラ',
+  green: 'グリーン',
+  royal: 'ロイヤル',
+  sun: 'サン',
+  city: 'シティ',
+  home: 'ホーム',
+  stage: 'ステージ'
+};
+
+const SYNONYM_RULES = [
+  { pattern: /壁紙|クロス張替|クロス貼替|クロス貼り替え|クロス貼替え/g, replace: 'クロス' },
+  { pattern: /クッションフロア|ｸｯｼｮﾝﾌﾛｱ|cfシート/g, replace: 'cf' },
+  { pattern: /c\s*\.?\s*f\b/g, replace: 'cf' },
+  { pattern: /フロアタイル|塩ビタイル/g, replace: 'フロアタイル' },
+  { pattern: /トイレ交換|便器交換|便器取替/g, replace: 'トイレ交換' },
+  { pattern: /洗面交換|洗面台交換|洗面化粧台交換/g, replace: '洗面交換' },
+  { pattern: /ldk|リビングダイニングキッチン|リビングダイニング/g, replace: 'ldk' }
+];
+
+const AREA_UNITS = ['㎡', 'm2', 'm²', '平米', 'm^2'];
+const DB_NAME = 'genjoSearchDB';
+const STORE = 'estimates';
+
+const DUMMY = [
+  { koumei: '大森レジデンス 101号室', mitsumori: '原状回復工事', koumoku: 'クロス貼替', shiyou: 'LDK', suuryou: 18.2, tani: '㎡', gaku: 54600, estimateDate: '2025-02-18' },
+  { koumei: '大森レジデンス 101号室', mitsumori: '原状回復工事', koumoku: 'クロス貼替', shiyou: '洋室', suuryou: 12.5, tani: '㎡', gaku: 37500, estimateDate: '2025-02-18' },
+  { koumei: '大森レジデンス 101号室', mitsumori: '原状回復工事', koumoku: 'CF貼替', shiyou: 'キッチン', suuryou: 4.2, tani: '㎡', gaku: 12600, estimateDate: '2025-02-18' },
+  { koumei: '大森レジデンス 101号室', mitsumori: 'プラストイレ交換', koumoku: 'トイレ交換', shiyou: '本体交換', suuryou: 1, tani: '式', gaku: 35000, estimateDate: '2025-02-18' },
+  { koumei: '大森レジデンス 102号室', mitsumori: '原状回復工事', koumoku: 'クロス貼替', shiyou: 'LDK', suuryou: 18.2, tani: '㎡', gaku: 54600, estimateDate: '2024-11-07' },
+  { koumei: '大森レジデンス 102号室', mitsumori: '原状回復工事', koumoku: 'CF貼替', shiyou: '洗面所', suuryou: 2.8, tani: '㎡', gaku: 8400, estimateDate: '2024-11-07' },
+  { koumei: '大森レジデンス 103号室', mitsumori: '原状回復工事', koumoku: 'クロス貼替', shiyou: 'LDK', suuryou: 0, tani: '㎡', gaku: 0, estimateDate: '2024-08-22' },
+  { koumei: '大森レジデンス 103号室', mitsumori: '補修工事', koumoku: 'ボールタップ交換', shiyou: 'トイレ', suuryou: 1, tani: '箇所', gaku: 8500, estimateDate: '2024-08-22' },
+  { koumei: 'サンハイツ新宿 201号室', mitsumori: '原状回復工事', koumoku: 'クロス貼替', shiyou: 'LDK', suuryou: 15.8, tani: '㎡', gaku: 47400, estimateDate: '2024-06-03' },
+  { koumei: 'サンハイツ新宿 201号室', mitsumori: '原状回復工事', koumoku: 'クロス貼替', shiyou: '洋室', suuryou: 9.5, tani: '㎡', gaku: 28500, estimateDate: '2024-06-03' },
+  { koumei: 'サンハイツ新宿 201号室', mitsumori: 'プラストイレ交換', koumoku: 'トイレ交換', shiyou: '本体交換', suuryou: 1, tani: '式', gaku: 28000, estimateDate: '2024-06-03' },
+  { koumei: 'コスモ南青山 504号室', mitsumori: '原状回復工事', koumoku: 'CF貼替', shiyou: 'LDK', suuryou: 22.0, tani: '㎡', gaku: 66000, estimateDate: '2023-09-14' },
+  { koumei: 'コスモ南青山 504号室', mitsumori: '設備交換', koumoku: 'ウォシュレット交換', shiyou: 'トイレ', suuryou: 1, tani: '箇所', gaku: 4500, estimateDate: '2023-09-14' },
+  { koumei: 'パークヒルズ池袋 301号室', mitsumori: '原状回復工事', koumoku: 'クロス貼替', shiyou: '洋室', suuryou: 11.2, tani: '㎡', gaku: 33600, estimateDate: '2022-10-28' },
+  { koumei: 'パークヒルズ池袋 301号室', mitsumori: 'プラストイレ交換', koumoku: 'トイレ交換', shiyou: '本体交換', suuryou: 1, tani: '式', gaku: 32000, estimateDate: '2022-10-28' }
+].map(hydrateRecord);
+
+let allData = [];
+let isDemo = true;
+let selectedGroupKey = '';
+let currentGroups = [];
+let isHeaderCondensed = false;
+let detailPageState = null;
+
+function normalizeBasic(str) {
+  if (!str) return '';
+  let s = String(str).normalize('NFKC').toLowerCase();
+  Object.entries(EN_BUILDING_WORD_MAP).forEach(([en, ja]) => {
+    s = s.replace(new RegExp(`\\b${en}\\b`, 'gi'), ja.toLowerCase());
+  });
+  SYNONYM_RULES.forEach(rule => {
+    s = s.replace(rule.pattern, rule.replace.toLowerCase());
+  });
+  s = s.replace(/([0-9]{1,4})\s*(?:号室|号|室)/g, '$1');
+  s = s.replace(/[()［］【】「」・]/g, ' ');
+  s = s.replace(/[\/_,.-]+/g, ' ');
+  s = s.replace(/\s+/g, ' ').trim();
+  return s;
+}
+
+function normalizeUnit(unit) {
+  const normalized = String(unit || '').normalize('NFKC').toLowerCase().trim();
+  if (!normalized) return '';
+  if (['㎡', 'm2', 'm^2', 'm²', '平米'].includes(normalized)) return '㎡';
+  return String(unit || '').normalize('NFKC').trim();
+}
+
+function isAreaUnit(unit) {
+  return AREA_UNITS.includes(normalizeUnit(unit).toLowerCase()) || normalizeUnit(unit) === '㎡';
+}
+
+function extractRoomNumber(text) {
+  const source = normalizeBasic(text);
+  if (!source) return '';
+  const explicitMatches = [...source.matchAll(/(^|[^0-9])([0-9]{1,4})(?:号室|号|室)(?=$|[^0-9])/g)];
+  if (explicitMatches.length) return explicitMatches[explicitMatches.length - 1][2];
+  const plainMatches = [...source.matchAll(/(?:^|[\s/_-])([0-9]{2,4})(?=$|[\s/_-])/g)];
+  if (plainMatches.length) return plainMatches[plainMatches.length - 1][1];
+  const looseMatches = [...source.matchAll(/(^|[^0-9])([0-9]{2,4})(?=$|[^0-9])/g)];
+  return looseMatches.length ? looseMatches[looseMatches.length - 1][2] : '';
+}
+
+function normalizeSearchText(str) {
+  return normalizeBasic(str);
+}
+
+function normalizeKeyword(keyword) {
+  return normalizeSearchText(keyword);
+}
+
+function normalizeRoomKeyword(input) {
+  const extracted = extractRoomNumber(input);
+  if (extracted) return extracted;
+  return normalizeBasic(input).replace(/[^0-9a-z]/g, '');
+}
+
+function isRoomKeyword(input) {
+  const raw = String(input || '').normalize('NFKC').trim();
+  if (!raw) return false;
+  return /^\d{3,4}$/.test(raw) || /^\d{1,4}(?:号室|号|室)$/.test(raw);
+}
+
+function buildSearchText(record) {
+  return normalizeSearchText([record.koumei, record.roomNo, record.mitsumori, record.koumoku, record.shiyou].join(' '));
+}
+
+function normalizeDateValue(value) {
+  const text = String(value || '').normalize('NFKC').trim();
+  if (!text) return '';
+  const direct = text.match(/^(\d{4})[\/\-\.年](\d{1,2})[\/\-\.月](\d{1,2})/);
+  if (direct) return `${direct[1]}-${direct[2].padStart(2, '0')}-${direct[3].padStart(2, '0')}`;
+  const ym = text.match(/^(\d{4})[\/\-\.年](\d{1,2})(?:[\/\-\.月]|$)/);
+  if (ym) return `${ym[1]}-${ym[2].padStart(2, '0')}-01`;
+  const date = new Date(text);
+  if (!Number.isNaN(date.getTime())) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function hydrateRecord(record) {
+  const next = {
+    koumei: String(record.koumei || '').trim(),
+    mitsumori: String(record.mitsumori || '').trim(),
+    koumoku: String(record.koumoku || '').trim(),
+    shiyou: String(record.shiyou || '').trim(),
+    suuryou: Number(record.suuryou) || 0,
+    tani: String(record.tani || '').trim(),
+    genka: Number(record.genka) || 0,
+    gaku: Number(record.gaku) || 0,
+    estimateDate: normalizeDateValue(record.estimateDate || record.hizuke || '')
+  };
+  next.roomNo = record.roomNo || extractRoomNumber(next.koumei);
+  next.searchText = buildSearchText(next);
+  return next;
+}
+
+function hydrateRecords(records) {
+  return records.map(hydrateRecord).filter(record => record.koumei || record.koumoku);
+}
+
+function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatDateLabel(value) {
+  if (!value) return STRINGS.dateUnknown;
+  const [year, month, day] = value.split('-');
+  return `${year}/${month}/${day}`;
+}
+
+function getRelativeAgeLabel(value) {
+  if (!value) return STRINGS.ageUnknown;
+  const target = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(target.getTime())) return STRINGS.ageUnknown;
+  const now = new Date();
+  let months = (now.getFullYear() - target.getFullYear()) * 12 + (now.getMonth() - target.getMonth());
+  if (now.getDate() < target.getDate()) months -= 1;
+  if (months < 0) months = 0;
+  if (months < 1) return '1か月未満';
+  if (months < 12) return `${months}か月前`;
+  const years = Math.floor(months / 12);
+  const restMonths = months % 12;
+  return restMonths === 0 ? `${years}年前` : `${years}年${restMonths}か月前`;
+}
+
+function getDateSortValue(value) {
+  if (!value) return 0;
+  const time = new Date(`${value}T00:00:00`).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
+function sortRecordsByDateDesc(records) {
+  return [...records].sort((a, b) => {
+    const dateDiff = getDateSortValue(b.estimateDate) - getDateSortValue(a.estimateDate);
+    if (dateDiff !== 0) return dateDiff;
+    const roomDiff = normalizeRoomKeyword(a.roomNo).localeCompare(normalizeRoomKeyword(b.roomNo), 'ja');
+    if (roomDiff !== 0) return roomDiff;
+    return String(a.koumoku || '').localeCompare(String(b.koumoku || ''), 'ja');
+  });
+}
+
+function summarizeGroupDate(items) {
+  const dated = items.map(item => item.estimateDate).filter(Boolean).sort();
+  if (!dated.length) return STRINGS.dateUnknown;
+  const oldest = dated[0];
+  const latest = dated[dated.length - 1];
+  if (oldest === latest) return `${formatDateLabel(latest)} / ${getRelativeAgeLabel(latest)}`;
+  return `${formatDateLabel(oldest)} - ${formatDateLabel(latest)}`;
+}
+
+function summarizeTargetWorks(items) {
+  const countByType = { cross: 0, cf: 0 };
+  items.forEach(item => {
+    const keyword = normalizeSearchText(item.koumoku);
+    if (keyword.includes('クロス')) countByType.cross += 1;
+    if (keyword.includes('cf')) countByType.cf += 1;
+  });
+
+  const summary = [];
+  if (countByType.cross > 0) summary.push(`クロス貼替 ${countByType.cross}件`);
+  if (countByType.cf > 0) summary.push(`CF貼替 ${countByType.cf}件`);
+  return summary;
+}
+
+function getWorkGroupLabel(name) {
+  const base = String(name || '').trim() || 'その他工事';
+  return /工事$/.test(base) ? base : `${base}工事`;
+}
+
+function buildWorkGroups(items, parentGroupId) {
+  const map = new Map();
+  items.forEach(item => {
+    const key = item.koumoku || '項目未登録';
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(item);
+  });
+
+  return [...map.entries()].map(([name, records]) => {
+    const sorted = sortRecordsByDateDesc(records);
+    const totalQuantity = sorted.reduce((sum, item) => sum + (Number(item.suuryou) || 0), 0);
+    const unit = sorted.find(item => item.tani)?.tani || '';
+    const specs = [...new Set(sorted.map(item => item.shiyou).filter(Boolean))].slice(0, 2);
+    const areaItem = sorted.find(item => isAreaUnit(item.tani) && item.suuryou > 0);
+    return {
+      id: `${parentGroupId}__${name}`,
+      name,
+      label: getWorkGroupLabel(name),
+      items: sorted,
+      count: sorted.length,
+      totalQuantity,
+      unit: normalizeUnit(unit),
+      specs,
+      areaLabel: areaItem ? `${areaItem.suuryou}${areaItem.tani ? ` ${normalizeUnit(areaItem.tani)}` : ''}` : ''
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+}
+
+function formatUnitPrice(item) {
+  const quantity = Number(item.suuryou) || 0;
+  if (quantity <= 0 || item.gaku <= 0) return '';
+  const unitPrice = item.gaku / quantity;
+  if (!Number.isFinite(unitPrice)) return '';
+  const unit = normalizeUnit(item.tani || '');
+  if (!unit) return '';
+  return `単価 ¥${Math.round(unitPrice).toLocaleString()} / ${unit}`;
+}
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = event => {
+      const db = event.target.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        db.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    req.onsuccess = event => resolve(event.target.result);
+    req.onerror = () => reject(new Error('DB error'));
+  });
+}
+
+async function saveAll(records) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    store.clear();
+    records.forEach(record => store.add(record));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(new Error('DB write error'));
+  });
+}
+
+async function getAll() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(new Error('DB read error'));
+  });
+}
+
+async function clearDB() {
+  const db = await openDB();
+  return new Promise(resolve => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = () => resolve();
+  });
+}
+
+function parseCSVRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    const next = text[i + 1];
+    if (char === '"') {
+      if (inQuotes && next === '"') {
+        cell += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+    if (char === ',' && !inQuotes) {
+      row.push(cell);
+      cell = '';
+      continue;
+    }
+    if ((char === '\n' || char === '\r') && !inQuotes) {
+      if (char === '\r' && next === '\n') i += 1;
+      row.push(cell);
+      if (row.some(value => value.trim() !== '')) rows.push(row);
+      row = [];
+      cell = '';
+      continue;
+    }
+    cell += char;
+  }
+  row.push(cell);
+  if (row.some(value => value.trim() !== '')) rows.push(row);
+  return rows;
+}
+
+function normalizeHeaderName(name) {
+  return normalizeBasic(name).replace(/\s+/g, '');
+}
+
+function findHeaderIndex(header, aliases) {
+  const normalizedHeader = header.map(normalizeHeaderName);
+  const normalizedAliases = aliases.map(normalizeHeaderName);
+  for (let i = 0; i < normalizedHeader.length; i += 1) {
+    if (normalizedAliases.some(alias => normalizedHeader[i].includes(alias))) return i;
+  }
+  return -1;
+}
+
+function parseNumber(value) {
+  const numeric = String(value || '').normalize('NFKC').replace(/,/g, '').replace(/[^0-9.-]/g, '');
+  const parsed = Number(numeric);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function parseCSV(text) {
+  const rows = parseCSVRows(text);
+  if (rows.length < 2) return [];
+  const header = rows[0].map(cell => String(cell || '').trim());
+  const indexMap = {
+    koumei: findHeaderIndex(header, ['工事件名', '物件名', '現場名', '案件名']),
+    mitsumori: findHeaderIndex(header, ['見積名', '見積名称', '工事名']),
+    koumoku: findHeaderIndex(header, ['項目', '工事項目', '品名', '名称']),
+    shiyou: findHeaderIndex(header, ['仕様', '摘要', '備考', '内容']),
+    suuryou: findHeaderIndex(header, ['数量']),
+    tani: findHeaderIndex(header, ['単位']),
+    genka: findHeaderIndex(header, ['原価', '原価金額', '仕入原価', '原価合計']),
+    gaku: findHeaderIndex(header, ['見積金額', '金額', '合計金額', '税込金額']),
+    estimateDate: findHeaderIndex(header, ['見積日', '見積日付', '作成日', '登録日', '工事日'])
+  };
+
+  return rows.slice(1).map(columns => hydrateRecord({
+    koumei: indexMap.koumei >= 0 ? String(columns[indexMap.koumei] || '').trim() : '',
+    mitsumori: indexMap.mitsumori >= 0 ? String(columns[indexMap.mitsumori] || '').trim() : '',
+    koumoku: indexMap.koumoku >= 0 ? String(columns[indexMap.koumoku] || '').trim() : '',
+    shiyou: indexMap.shiyou >= 0 ? String(columns[indexMap.shiyou] || '').trim() : '',
+    suuryou: indexMap.suuryou >= 0 ? parseNumber(columns[indexMap.suuryou]) : 0,
+    tani: indexMap.tani >= 0 ? String(columns[indexMap.tani] || '').trim() : '',
+    genka: indexMap.genka >= 0 ? parseNumber(columns[indexMap.genka]) : 0,
+    gaku: indexMap.gaku >= 0 ? parseNumber(columns[indexMap.gaku]) : 0,
+    estimateDate: indexMap.estimateDate >= 0 ? String(columns[indexMap.estimateDate] || '').trim() : ''
+  })).filter(record => record.koumei || record.koumoku);
+}
+
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.style.display = 'block';
+  setTimeout(() => {
+    toast.style.display = 'none';
+  }, 2800);
+}
+
+function setDemoMode(flag) {
+  isDemo = flag;
+  document.getElementById('clear-btn').style.display = flag ? 'none' : 'inline-flex';
+  document.getElementById('demo-notice').style.display = flag ? 'block' : 'none';
+}
+
+function updateCount() {
+  document.getElementById('save-count').textContent = STRINGS.saveCount(allData.length);
+}
+
+function getQueryTokens(query) {
+  return String(query || '').normalize('NFKC').split(/\s+/).filter(Boolean);
+}
+
+function matchesToken(record, token) {
+  const roomKeyword = normalizeRoomKeyword(token);
+  if (isRoomKeyword(token) && roomKeyword) {
+    return normalizeRoomKeyword(record.roomNo) === roomKeyword;
+  }
+  return record.searchText.includes(normalizeKeyword(token));
+}
+
+function buildGroups(records) {
+  const map = new Map();
+  records.forEach(record => {
+    const key = `${record.koumei || '名称未登録'}__${record.mitsumori || '見積名未登録'}`;
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(record);
+  });
+
+  return [...map.entries()].map(([groupKey, items]) => {
+    const sortedItems = sortRecordsByDateDesc(items);
+    const latestDate = sortedItems.reduce((latest, item) => {
+      if (!latest) return item.estimateDate || '';
+      return getDateSortValue(item.estimateDate) > getDateSortValue(latest) ? item.estimateDate : latest;
+    }, '');
+    const firstItem = sortedItems[0] || {};
+    return {
+      id: groupKey,
+      koumei: firstItem.koumei || '名称未登録',
+      mitsumori: firstItem.mitsumori || '見積名未登録',
+      roomNo: firstItem.roomNo || '',
+      items: sortedItems,
+      latestDate,
+      totalGenka: sortedItems.reduce((sum, item) => sum + (Number(item.genka) || 0), 0),
+      dateSummary: summarizeGroupDate(sortedItems),
+      works: summarizeTargetWorks(sortedItems)
+    };
+  }).sort((a, b) => {
+    const dateDiff = getDateSortValue(b.latestDate) - getDateSortValue(a.latestDate);
+    if (dateDiff !== 0) return dateDiff;
+    const nameDiff = String(a.koumei || '').localeCompare(String(b.koumei || ''), 'ja');
+    if (nameDiff !== 0) return nameDiff;
+    return String(a.mitsumori || '').localeCompare(String(b.mitsumori || ''), 'ja');
+  });
+}
+
+function renderResults(groups) {
+  currentGroups = groups;
+  const results = document.getElementById('results');
+  const totalItems = groups.reduce((sum, group) => sum + group.items.length, 0);
+  document.getElementById('hit-count').textContent = totalItems > 0 ? STRINGS.hitCount(groups.length, totalItems) : '';
+
+  if (!groups.length) {
+    results.innerHTML = '';
+    return;
+  }
+
+  if (selectedGroupKey && !groups.some(group => group.id === selectedGroupKey)) {
+    selectedGroupKey = groups[0].id;
+  }
+
+  const cards = groups.map(group => {
+    const workLabel = group.works.length ? group.works.join(' / ') : 'クロス貼替・CF貼替の明細はありません';
+    const detailHtml = group.id === selectedGroupKey ? renderDetail(group) : '';
+    return `
+      <div class="result-entry">
+        <button type="button" class="result-card ${group.id === selectedGroupKey ? 'is-active' : ''}" data-group-id="${escapeHtml(group.id)}">
+          <div class="result-card-head">
+            <div>
+              <div class="result-title">${escapeHtml(group.koumei)}</div>
+              ${group.roomNo ? `<div class="result-room">${escapeHtml(STRINGS.roomLabel(group.roomNo))}</div>` : ''}
+            </div>
+            <div class="result-date">${escapeHtml(group.dateSummary)}</div>
+          </div>
+          <div class="result-summary">
+            <div class="result-estimate">${escapeHtml(group.mitsumori)}</div>
+            <div class="result-work-summary">${escapeHtml(workLabel)}</div>
+          </div>
+        <div class="result-meta">
+          <span class="meta-chip">${escapeHtml(STRINGS.itemCount(group.items.length))}</span>
+          <span class="meta-chip is-muted">${escapeHtml(formatDateLabel(group.latestDate))}</span>
+          <span class="meta-chip is-muted">クリックで詳細</span>
+        </div>
+      </button>
+        ${detailHtml}
+      </div>
+    `;
+  }).join('');
+
+  results.innerHTML = `<div class="results-stack">${cards}</div>`;
+  bindResultCardEvents();
+}
+
+function renderDetail(group) {
+  if (!group) {
+    return `
+      <div class="detail-shell">
+        <div class="detail-empty">${escapeHtml(STRINGS.detailLead)}</div>
+      </div>
+    `;
+  }
+
+  const workGroups = buildWorkGroups(group.items, group.id);
+  const workGroupHtml = workGroups.map(workGroup => {
+    const quantitySummary = workGroup.areaLabel || (workGroup.totalQuantity > 0
+      ? `${workGroup.totalQuantity}${workGroup.unit ? ` ${workGroup.unit}` : ''}`
+      : '数量未登録');
+    const specSummary = workGroup.specs.length ? workGroup.specs.join(' / ') : '仕様未登録';
+
+    return `
+      <div class="work-group">
+        <button type="button" class="work-group-toggle" data-work-id="${escapeHtml(workGroup.id)}">
+          <div class="work-group-head">
+            <div class="work-group-title">${escapeHtml(workGroup.label)}</div>
+            <div class="work-group-summary">
+              <span class="work-group-meta">${escapeHtml(specSummary)}</span>
+              <span class="work-group-meta">${escapeHtml(quantitySummary)}</span>
+              <span class="work-group-arrow">›</span>
+            </div>
+          </div>
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="detail-shell">
+      <div class="detail-list">${workGroupHtml || `<div class="detail-empty">表示できる明細がありません。</div>`}</div>
+    </div>
+  `;
+}
+
+function selectGroup(groupId) {
+  if (selectedGroupKey === groupId) {
+    selectedGroupKey = '';
+  } else {
+    selectedGroupKey = groupId;
+  }
+  closeDetailPage();
+  renderResults(currentGroups);
+}
+
+function bindResultCardEvents() {
+  document.querySelectorAll('.result-card[data-group-id]').forEach(card => {
+    card.addEventListener('click', () => {
+      const groupId = card.getAttribute('data-group-id') || '';
+      if (!groupId) return;
+      selectGroup(groupId);
+    });
+  });
+
+  document.querySelectorAll('.work-group-toggle[data-work-id]').forEach(button => {
+    button.addEventListener('click', event => {
+      event.stopPropagation();
+      const workId = button.getAttribute('data-work-id') || '';
+      if (!workId) return;
+      const group = currentGroups.find(item => item.id === selectedGroupKey);
+      if (!group) return;
+      const workGroup = buildWorkGroups(group.items, group.id).find(item => item.id === workId);
+      if (!workGroup) return;
+      openEstimateDetailPage(group);
+    });
+  });
+}
+
+function openDetailPage(group, workGroup) {
+  detailPageState = { groupId: group.id, workId: workGroup.id };
+  const detailPage = document.getElementById('detail-page');
+  const totalAmount = workGroup.items.reduce((sum, item) => sum + (Number(item.gaku) || 0), 0);
+  const detailRows = workGroup.items.map(item => {
+    const quantity = Number(item.suuryou) || 0;
+    const unit = normalizeUnit(item.tani || '');
+    const unitPrice = formatUnitPrice(item).replace(/^単価 /, '');
+    return `
+      <tr>
+        <td class="order-col-spec">${escapeHtml(item.shiyou || '仕様未登録')}</td>
+        <td class="order-col-qty">${escapeHtml(quantity > 0 ? String(quantity) : '-')}</td>
+        <td class="order-col-unit">${escapeHtml(unit || '-')}</td>
+        <td class="order-col-price">${escapeHtml(unitPrice || '-')}</td>
+        <td class="order-col-total">${escapeHtml(item.gaku > 0 ? `¥${item.gaku.toLocaleString()}` : '-')}</td>
+      </tr>
+    `;
+  }).join('');
+
+  detailPage.innerHTML = `
+    <div class="detail-page-shell">
+      <div class="detail-page-head">
+        <div>
+          <div class="detail-page-title">${escapeHtml(workGroup.label)}</div>
+          <div class="detail-page-sub">
+            ${escapeHtml(group.koumei)}<br>
+            ${escapeHtml(group.mitsumori)} / ${escapeHtml(group.roomNo ? STRINGS.roomLabel(group.roomNo) : '部屋番号未登録')}
+          </div>
+        </div>
+        <button type="button" class="detail-page-back" id="detail-page-close">閉じる</button>
+      </div>
+      <div class="detail-page-meta">
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">物件名</div>
+          <div class="detail-page-meta-value">${escapeHtml(group.koumei)}</div>
+        </div>
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">見積名</div>
+          <div class="detail-page-meta-value">${escapeHtml(group.mitsumori)}</div>
+        </div>
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">号室</div>
+          <div class="detail-page-meta-value">${escapeHtml(group.roomNo ? STRINGS.roomLabel(group.roomNo) : '部屋番号未登録')}</div>
+        </div>
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">日付</div>
+          <div class="detail-page-meta-value">${escapeHtml(formatDateLabel(group.latestDate))}</div>
+        </div>
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">工事項目</div>
+          <div class="detail-page-meta-value">${escapeHtml(workGroup.label)}</div>
+        </div>
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">件数</div>
+          <div class="detail-page-meta-value">${escapeHtml(`${workGroup.count}件`)}</div>
+        </div>
+      </div>
+      <div class="detail-summary-row">
+        ${workGroup.totalQuantity > 0 ? `<span class="detail-summary-chip">${escapeHtml(`数量合計 ${workGroup.totalQuantity}${workGroup.unit ? ` ${workGroup.unit}` : ''}`)}</span>` : ''}
+        <span class="detail-summary-chip">${escapeHtml(`金額合計 ¥${totalAmount.toLocaleString()}`)}</span>
+      </div>
+      <div class="detail-page-section-title">該当工事の明細一覧</div>
+      <div class="order-table-wrap">
+        <table class="order-table">
+          <thead>
+            <tr>
+              <th>仕様</th>
+              <th>数量</th>
+              <th>単位</th>
+              <th>単価</th>
+              <th>金額</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${detailRows || `<tr><td colspan="5">表示できる明細がありません。</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  detailPage.classList.add('is-open');
+  document.getElementById('detail-page-close')?.addEventListener('click', closeDetailPage);
+}
+
+function closeDetailPage() {
+  detailPageState = null;
+  const detailPage = document.getElementById('detail-page');
+  detailPage.classList.remove('is-open');
+  detailPage.innerHTML = '';
+}
+
+function openEstimateDetailPage(group) {
+  detailPageState = { groupId: group.id };
+  const detailPage = document.getElementById('detail-page');
+  const workGroups = buildWorkGroups(group.items, group.id);
+  const totalAmount = group.items.reduce((sum, item) => sum + (Number(item.gaku) || 0), 0);
+  const totalGenka = group.items.reduce((sum, item) => sum + (Number(item.genka) || 0), 0);
+  const detailRows = sortRecordsByDateDesc(group.items).map(item => {
+    const quantity = Number(item.suuryou) || 0;
+    const unit = normalizeUnit(item.tani || '');
+    const unitPrice = formatUnitPrice(item).replace(/^単価 /, '');
+    return `
+      <tr>
+        <td class="order-col-spec">${escapeHtml(item.koumoku || '項目未登録')}</td>
+        <td class="order-col-spec">${escapeHtml(item.shiyou || '仕様未登録')}</td>
+        <td class="order-col-qty">${escapeHtml(quantity > 0 ? String(quantity) : '-')}</td>
+        <td class="order-col-unit">${escapeHtml(unit || '-')}</td>
+        <td class="order-col-price">${escapeHtml(unitPrice || '-')}</td>
+        <td class="order-col-price">${escapeHtml(item.genka > 0 ? `¥${item.genka.toLocaleString()}` : '-')}</td>
+        <td class="order-col-total">${escapeHtml(item.gaku > 0 ? `¥${item.gaku.toLocaleString()}` : '-')}</td>
+      </tr>
+    `;
+  }).join('');
+
+  detailPage.innerHTML = `
+    <div class="detail-page-shell">
+      <div class="detail-page-head">
+        <div>
+          <div class="detail-page-title">${escapeHtml(group.mitsumori)}</div>
+          <div class="detail-page-sub">
+            ${escapeHtml(group.koumei)}<br>
+            ${escapeHtml(group.roomNo ? STRINGS.roomLabel(group.roomNo) : '部屋番号未登録')}
+          </div>
+        </div>
+        <button type="button" class="detail-page-back" id="detail-page-close">閉じる</button>
+      </div>
+      <div class="detail-page-meta">
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">物件名</div>
+          <div class="detail-page-meta-value">${escapeHtml(group.koumei)}</div>
+        </div>
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">見積名</div>
+          <div class="detail-page-meta-value">${escapeHtml(group.mitsumori)}</div>
+        </div>
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">号室</div>
+          <div class="detail-page-meta-value">${escapeHtml(group.roomNo ? STRINGS.roomLabel(group.roomNo) : '部屋番号未登録')}</div>
+        </div>
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">日付</div>
+          <div class="detail-page-meta-value">${escapeHtml(formatDateLabel(group.latestDate))}</div>
+        </div>
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">施工内容</div>
+          <div class="detail-page-meta-value">${escapeHtml(workGroups.map(item => item.label).join(' / '))}</div>
+        </div>
+        <div class="detail-page-meta-row">
+          <div class="detail-page-meta-label">件数</div>
+          <div class="detail-page-meta-value">${escapeHtml(`${group.items.length}件`)}</div>
+        </div>
+      </div>
+      <div class="detail-summary-row">
+        <span class="detail-summary-chip">${escapeHtml(`原価合計 ${totalGenka > 0 ? `¥${totalGenka.toLocaleString()}` : '-'}`)}</span>
+        <span class="detail-summary-chip">${escapeHtml(`金額合計 ¥${totalAmount.toLocaleString()}`)}</span>
+      </div>
+      <div class="detail-page-section-title">全施工内容の一覧</div>
+      <div class="order-table-wrap">
+        <table class="order-table">
+          <thead>
+            <tr>
+              <th>工事項目</th>
+              <th>仕様</th>
+              <th>数量</th>
+              <th>単位</th>
+              <th>単価</th>
+              <th>原価</th>
+              <th>金額</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${detailRows || `<tr><td colspan="7">表示できる明細がありません。</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  detailPage.classList.add('is-open');
+  document.getElementById('detail-page-close')?.addEventListener('click', closeDetailPage);
+}
+
+function handleSearch() {
+  const query = document.getElementById('search-input').value;
+  document.getElementById('clear-query').style.display = query ? 'block' : 'none';
+
+  if (!query.trim()) {
+    document.getElementById('empty-state').style.display = 'block';
+    document.getElementById('no-result').style.display = 'none';
+    document.getElementById('results').innerHTML = '';
+    document.getElementById('hit-count').textContent = '';
+    selectedGroupKey = '';
+    currentGroups = [];
+    closeDetailPage();
+    return;
+  }
+
+  document.getElementById('empty-state').style.display = 'none';
+  const tokens = getQueryTokens(query);
+  const filtered = allData.filter(record => tokens.every(token => matchesToken(record, token)));
+  const groups = buildGroups(filtered);
+
+  if (!groups.length) {
+    document.getElementById('no-result').style.display = 'block';
+    document.getElementById('no-result-text').textContent = STRINGS.noResult(query);
+    document.getElementById('results').innerHTML = '';
+    document.getElementById('hit-count').textContent = '';
+    selectedGroupKey = '';
+    currentGroups = [];
+    closeDetailPage();
+    return;
+  }
+
+  document.getElementById('no-result').style.display = 'none';
+  renderResults(groups);
+}
+
+function clearMainQuery() {
+  document.getElementById('search-input').value = '';
+  handleSearch();
+  document.getElementById('search-input').focus();
+}
+
+function clearQuery() {
+  clearMainQuery();
+}
+
+function setQuery(query) {
+  document.getElementById('search-input').value = query;
+  handleSearch();
+}
+
+function setRoomQuery(query) {
+  setQuery(query);
+}
+
+function handleHeaderScroll() {
+  const scrollY = window.scrollY || 0;
+  if (!isHeaderCondensed && scrollY > 96) {
+    isHeaderCondensed = true;
+    document.body.classList.add('header-condensed');
+  } else if (isHeaderCondensed && scrollY < 32) {
+    isHeaderCondensed = false;
+    document.body.classList.remove('header-condensed');
+  }
+}
+
+async function handleCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const records = parseCSV(text);
+    if (!records.length) {
+      showToast(STRINGS.importEmpty);
+      return;
+    }
+    await saveAll(records);
+    allData = records;
+    setDemoMode(false);
+    updateCount();
+    clearQuery();
+    showToast(STRINGS.imported(records.length));
+  } catch (error) {
+    showToast(STRINGS.importError);
+  }
+  event.target.value = '';
+}
+
+async function handleClear() {
+  if (!confirm(STRINGS.clearConfirm)) return;
+  await clearDB();
+  allData = DUMMY;
+  setDemoMode(true);
+  updateCount();
+  clearQuery();
+  showToast(STRINGS.cleared);
+}
+
+(async () => {
+  try {
+    const saved = hydrateRecords(await getAll());
+    if (saved.length > 0) {
+      allData = saved;
+      setDemoMode(false);
+    } else {
+      allData = DUMMY;
+      setDemoMode(true);
+    }
+  } catch (error) {
+    allData = DUMMY;
+    setDemoMode(true);
+  }
+  updateCount();
+})();
+
+window.addEventListener('scroll', handleHeaderScroll, { passive: true });
+</script>
+</body>
+</html>
